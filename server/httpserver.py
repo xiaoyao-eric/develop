@@ -6,7 +6,7 @@ from server.models import Region
 
 @app.route('/aistudio')
 def portal():
-    return render_template('index.html')
+    return render_template('globe_album.html')
 
 
 # ─── Regions API ────────────────────────────────────────────

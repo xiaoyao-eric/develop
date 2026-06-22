@@ -15,22 +15,22 @@
            CSS Variables — 翠微青山 palette
            ═══════════════════════════════════════════════════ */
         :root {
-            --bg: #eef3ea;
-            --bg-deep: #dce6d4;
-            --bg-card: rgba(255, 255, 255, 0.88);
-            --green: #4a9e5a;
-            --green-bright: #6cc47a;
-            --green-dark: #2d6e3c;
-            --green-glow: rgba(74, 158, 90, 0.25);
-            --green-pale: #c8dfc8;
-            --earth: #8a7a5a;
-            --sky: #c0d8e8;
-            --text-primary: #2a3a2a;
-            --text-secondary: #5a7a5a;
-            --text-muted: #8a9a7a;
-            --text-light: #b0c0a8;
-            --panel-bg: rgba(255, 255, 255, 0.88);
-            --panel-border: rgba(74, 158, 90, 0.15);
+            --bg: #0a1a12;
+            --bg-deep: #07120c;
+            --bg-card: rgba(10, 26, 18, 0.92);
+            --green: #5cbf6c;
+            --green-bright: #80e090;
+            --green-dark: #3a8a4a;
+            --green-glow: rgba(92, 191, 108, 0.3);
+            --green-pale: #2a5a3a;
+            --earth: #8a9a6a;
+            --sky: #0a1a12;
+            --text-primary: #e0f0e0;
+            --text-secondary: #a0c8a0;
+            --text-muted: #6a8a6a;
+            --text-light: #4a6a4a;
+            --panel-bg: rgba(10, 26, 18, 0.9);
+            --panel-border: rgba(92, 191, 108, 0.12);
             --radius-sm: 6px;
             --radius-md: 12px;
             --radius-lg: 18px;
@@ -47,7 +47,7 @@
         html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
         body {
             overflow: hidden;
-            background: var(--bg);
+            background: #0a1a12;
             font-family: var(--font-body);
             color: var(--text-primary);
             user-select: none;
@@ -203,7 +203,7 @@
             align-items: center;
             justify-content: space-between;
             pointer-events: none;
-            background: linear-gradient(180deg, rgba(238, 243, 234, 0.7) 0%, transparent 100%);
+            background: linear-gradient(180deg, rgba(10, 26, 18, 0.7) 0%, transparent 100%);
         }
         .header-left {
             display: flex;
@@ -496,7 +496,7 @@
             width: 36px;
             height: 36px;
             border: 1px solid var(--panel-border);
-            background: rgba(238, 243, 234, 0.85);
+            background: rgba(10, 26, 18, 0.85);
             backdrop-filter: blur(16px);
             border-radius: var(--radius-sm);
             color: var(--text-secondary);
@@ -758,20 +758,21 @@
         /* ─── Floating leaves particles (decorative) ──── */
         .leaf-particle {
             position: fixed;
-            width: 8px;
-            height: 8px;
-            background: var(--green-pale);
-            border-radius: 50% 0 50% 0;
-            opacity: 0.15;
+            width: 4px;
+            height: 4px;
+            background: var(--green-bright);
+            border-radius: 50%;
+            opacity: 0;
             pointer-events: none;
             z-index: 0;
+            box-shadow: 0 0 6px var(--green-glow);
             animation: leaf-float linear infinite;
         }
         @keyframes leaf-float {
-            0% { transform: translateY(100vh) rotate(0deg) scale(0.8); opacity: 0; }
-            10% { opacity: 0.15; }
-            90% { opacity: 0.15; }
-            100% { transform: translateY(-10vh) rotate(720deg) scale(1.2); opacity: 0; }
+            0% { transform: translateY(100vh) translateX(0) scale(0.5); opacity: 0; }
+            5% { opacity: 0.25; }
+            90% { opacity: 0.25; }
+            100% { transform: translateY(-10vh) translateX(40px) scale(1.2); opacity: 0; }
         }
     </style>
 </head>
@@ -894,6 +895,7 @@
     <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
     /* ──────────────────────────────────────────────────────
        Custom Cursor
@@ -955,8 +957,8 @@
        ────────────────────────────────────────────────────── */
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    // 清新天空背景色
-    scene.background = new THREE.Color(0xeaf3ec);
+    // 深邃夜空背景 — 让弧形光华和标记更炫目
+    scene.background = new THREE.Color(0x0a1a12);
 
     const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
     camera.position.set(0.3, 0.4, 2.8);
@@ -967,6 +969,15 @@
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
     container.appendChild(renderer.domElement);
+
+    // CSS2D 标签渲染器（用于城市名称浮动标签）
+    const labelRenderer = new CSS2DRenderer();
+    labelRenderer.setSize(container.clientWidth, container.clientHeight);
+    labelRenderer.domElement.style.position = 'absolute';
+    labelRenderer.domElement.style.top = '0';
+    labelRenderer.domElement.style.pointerEvents = 'none';
+    labelRenderer.domElement.style.zIndex = '1';
+    container.appendChild(labelRenderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -1120,6 +1131,44 @@
     earthGroup.add(glowMesh);
 
     /* ──────────────────────────────────────────────────────
+       Orbital Rings — cool decorative circles
+       ────────────────────────────────────────────────────── */
+    (function createOrbitalRings() {
+        const ringGroup = new THREE.Group();
+        const RING_RADIUS = EARTH_RADIUS * 1.18;
+        const segmentCount = 120;
+
+        const ringConfigs = [
+            { tiltX: 0.2, tiltZ: 0.4, color: 0x5cbf6c, opacity: 0.12, dash: false },
+            { tiltX: -0.5, tiltZ: 0.8, color: 0x70d080, opacity: 0.08, dash: false },
+            { tiltX: 0.7, tiltZ: -0.3, color: 0x4aae5a, opacity: 0.06, dash: false },
+        ];
+
+        for (const cfg of ringConfigs) {
+            const pts = [];
+            for (let i = 0; i <= segmentCount; i++) {
+                const theta = (i / segmentCount) * Math.PI * 2;
+                const x = RING_RADIUS * Math.cos(theta);
+                const y = RING_RADIUS * Math.sin(theta) * 0.3;
+                const z = RING_RADIUS * Math.sin(theta);
+                pts.push(new THREE.Vector3(x, y, z));
+            }
+            const geo = new THREE.BufferGeometry().setFromPoints(pts);
+            const mat = new THREE.LineBasicMaterial({
+                color: cfg.color,
+                transparent: true,
+                opacity: cfg.opacity,
+                depthWrite: false,
+            });
+            const ring = new THREE.Line(geo, mat);
+            ring.rotation.x = cfg.tiltX;
+            ring.rotation.z = cfg.tiltZ;
+            ringGroup.add(ring);
+        }
+        earthGroup.add(ringGroup);
+    })();
+
+    /* ──────────────────────────────────────────────────────
        Floating particles — soft natural specks
        ────────────────────────────────────────────────────── */
     function createParticleField(count, spread, size, color, opacity) {
@@ -1140,9 +1189,10 @@
         }));
     }
 
-    // Soft floating particles (white/silver for daylight feel)
-    scene.add(createParticleField(500, 200, 0.08, 0xccddcc, 0.15));
-    scene.add(createParticleField(300, 120, 0.1, 0xddeedd, 0.1));
+    // Floating particles — glowing specks for night sky
+    scene.add(createParticleField(2000, 250, 0.06, 0x88ddaa, 0.4));
+    scene.add(createParticleField(800, 120, 0.1, 0x66cc88, 0.25));
+    scene.add(createParticleField(300, 50, 0.15, 0xaaffcc, 0.12));
 
     /* ──────────────────────────────────────────────────────
        Subtle connecting lines
@@ -1150,9 +1200,9 @@
     function createConnectingLines() {
         const group = new THREE.Group();
         const lineMat = new THREE.LineBasicMaterial({
-            color: 0xaaccaa,
+            color: 0x44aa66,
             transparent: true,
-            opacity: 0.02,
+            opacity: 0.06,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
         });
@@ -1473,6 +1523,115 @@
     }
 
     /* ──────────────────────────────────────────────────────
+       City Name Labels — floating CSS2D
+       ────────────────────────────────────────────────────── */
+    const labelGroup = new THREE.Group();
+    earthGroup.add(labelGroup);
+
+    // Show labels for major tourist cities
+    const majorCities = ['北京','上海','杭州','成都','西安','广州','深圳','桂林',
+        '拉萨','丽江','大理','三亚','厦门','张家界','香港','澳门','台北','敦煌',
+        '九寨沟','哈尔滨','青岛','重庆','南京','苏州'];
+
+    function createCityLabel(name, lat, lng) {
+        const pos = latLngToVec3(lat, lng, EARTH_RADIUS * 1.06);
+        const div = document.createElement('div');
+        div.textContent = name;
+        div.style.color = '#2d5e3a';
+        div.style.fontSize = '11px';
+        div.style.fontWeight = '600';
+        div.style.fontFamily = "'Noto Serif SC', serif";
+        div.style.textShadow = '0 0 12px rgba(255,255,255,0.9), 0 0 4px rgba(255,255,255,0.8)';
+        div.style.letterSpacing = '1px';
+        div.style.pointerEvents = 'none';
+        div.style.transition = 'opacity 0.6s';
+        div.style.whiteSpace = 'nowrap';
+        const label = new CSS2DObject(div);
+        label.position.copy(pos);
+        return label;
+    }
+
+    for (const city of majorCities) {
+        const spot = scenicSpots.find(s => s[2] === city);
+        if (spot) {
+            labelGroup.add(createCityLabel(spot[2], spot[0], spot[1]));
+        }
+    }
+
+    /* ──────────────────────────────────────────────────────
+       Connection Arcs — 文旅路线弧光
+       ────────────────────────────────────────────────────── */
+    const arcGroup = new THREE.Group();
+    earthGroup.add(arcGroup);
+    const arcData = [];
+
+    const connections = [
+        // 京津冀 → 长三角
+        [0, 3],   // 北京 → 上海
+        [0, 13],  // 北京 → 杭州
+        [0, 40],  // 北京 → 成都
+        [0, 49],  // 北京 → 西安
+        // 长三角 → 珠三角
+        [3, 29],  // 上海 → 广州
+        [3, 30],  // 上海 → 深圳
+        [3, 13],  // 上海 → 杭州
+        // 西北 → 西南
+        [49, 40], // 西安 → 成都
+        [40, 46], // 成都 → 昆明
+        [40, 48], // 成都 → 拉萨
+        // 华南 → 海南
+        [29, 36], // 广州 → 三亚
+        // 东北 → 北京
+        [6, 0],   // 哈尔滨 → 北京
+        // 中部旅游线
+        [13, 26], // 杭州 → 张家界
+        [40, 7],  // 成都 → 九寨沟
+        [46, 47], // 昆明 → 大理
+        [47, 48], // 大理 → 丽江
+        [49, 51], // 西安 → 敦煌
+    ];
+
+    function createArc(lat1, lng1, lat2, lng2, color, opacity = 0.6) {
+        const p1 = latLngToVec3(lat1, lng1, EARTH_RADIUS);
+        const p2 = latLngToVec3(lat2, lng2, EARTH_RADIUS);
+        const mid = p1.clone().add(p2).multiplyScalar(0.5);
+        const height = 0.3 + 0.4 * Math.random();
+        mid.normalize().multiplyScalar(EARTH_RADIUS + height);
+
+        const segments = 40;
+        const pts = [];
+        for (let i = 0; i <= segments; i++) {
+            const t = i / segments;
+            const a = new THREE.Vector3().copy(p1).lerp(mid, t);
+            const b = new THREE.Vector3().copy(mid).lerp(p2, t);
+            const p = new THREE.Vector3().copy(a).lerp(b, t);
+            pts.push(p);
+        }
+
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = new THREE.LineBasicMaterial({
+            color,
+            transparent: true,
+            opacity,
+            depthWrite: false,
+        });
+        const line = new THREE.Line(geo, mat);
+        return { line, mat, segments, p1, p2, height };
+    }
+
+    const arcColors = [0x5cbf6c, 0x70d080, 0x4aae5a, 0x88dd88, 0x60c070];
+    for (let i = 0; i < connections.length; i++) {
+        const [idx1, idx2] = connections[i];
+        const s1 = scenicSpots[idx1];
+        const s2 = scenicSpots[idx2];
+        if (!s1 || !s2) continue;
+        const color = arcColors[i % arcColors.length];
+        const { line, mat, height } = createArc(s1[0], s1[1], s2[0], s2[1], color, 0.35);
+        arcGroup.add(line);
+        arcData.push({ line, mat, height, baseOpacity: 0.35, speed: 0.3 + Math.random() * 0.4 });
+    }
+
+    /* ──────────────────────────────────────────────────────
        Fly-To Animation
        ────────────────────────────────────────────────────── */
     let flyState = null;
@@ -1784,6 +1943,7 @@
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
+        labelRenderer.setSize(w, h);
     }
     window.addEventListener('resize', onResize);
 
@@ -1791,15 +1951,12 @@
        Animation Loop
        ────────────────────────────────────────────────────── */
     const clock = new THREE.Clock();
+    let scenicTourActive = false;
+    let scenicTourAngle = 0;
 
     function animate() {
         requestAnimationFrame(animate);
         const t = clock.getElapsedTime();
-
-        // Slow rotation of constellation lines
-        const constellations = scene.children.filter(c => c.type === 'Group');
-        // The last two groups are our constellation groups (added after star fields)
-        // We'll just let them drift slowly
 
         // Fly animation
         if (flyState) {
@@ -1821,6 +1978,10 @@
             }
         } else {
             controls.update();
+            // 空闲时缓慢自动旋转地球（文旅巡游）
+            if (!scenicTourActive) {
+                earthGroup.rotation.y += 0.0006;
+            }
         }
 
         // Pulse selected province borders — green
@@ -1833,9 +1994,6 @@
             }
         }
 
-        // Subtle atmosphere pulse
-        atmosMat.uniforms = atmosMat.uniforms || {};
-
         // Pulse scenic markers with staggered phases
         for (let i = 0; i < scenicMarkers.length; i++) {
             const m = scenicMarkers[i];
@@ -1846,7 +2004,15 @@
             m.ring.scale.set(scale, scale, scale);
         }
 
+        // ─── 弧光呼吸动画 ──────────────────────────────
+        for (const arc of arcData) {
+            const breath = 0.4 + 0.6 * Math.sin(t * arc.speed + arc.height);
+            arc.mat.opacity = arc.baseOpacity * breath;
+        }
+
+        // 渲染 WebGL 和 CSS2D
         renderer.render(scene, camera);
+        labelRenderer.render(scene, camera);
     }
 
     /* ──────────────────────────────────────────────────────

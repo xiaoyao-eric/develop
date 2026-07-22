@@ -2,122 +2,254 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🌍 My World Album - 探索世界的每个角落</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>世界旅游景点导览 — World Travel Guide 3D</title>
 <style>
+/* ── Reset & Base ─────────────────────────────────────── */
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-html,body{width:100%;height:100%;overflow:hidden;background:#050510;font-family:'Segoe UI','PingFang SC','Microsoft YaHei',system-ui,-apple-system,sans-serif}
+html,body{width:100%;height:100%;overflow:hidden;background:#04020e;font-family:'Inter','Segoe UI','PingFang SC','Microsoft YaHei',system-ui,-apple-system,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+::selection{background:rgba(120,80,255,.4);color:#fff}
 
-/* Loading overlay */
-#loading{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#050510;transition:opacity .8s ease;pointer-events:none}
-#loading.hidden{opacity:0}
-.spinner{width:48px;height:48px;border:3px solid rgba(0,212,255,.1);border-top-color:#00d4ff;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:16px}
-@keyframes spin{to{transform:rotate(360deg)}}
-#loading p{color:rgba(255,255,255,.6);font-size:14px;letter-spacing:2px}
+/* ── Animated background ─────────────────────────────── */
+#bg-gradient{position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse 80% 60% at 30% 20%,rgba(30,20,80,.7),transparent),radial-gradient(ellipse 60% 70% at 80% 80%,rgba(80,20,120,.4),transparent),linear-gradient(180deg,#04020e 0%,#0a0625 40%,#04020e 100%);animation:bgPulse 12s ease-in-out infinite alternate}
+@keyframes bgPulse{0%{opacity:.7}100%{opacity:1}}
 
+/* ── Loading ─────────────────────────────────────────── */
+#loading{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#0a0625,#04020e);transition:opacity .8s ease,visibility .8s ease;pointer-events:none}
+#loading.hidden{opacity:0;visibility:hidden}
+.loader-container{position:relative;width:80px;height:80px;margin-bottom:24px}
+.loader-ring{position:absolute;inset:0;border-radius:50%;border:2px solid transparent}
+.loader-ring:nth-child(1){border-top-color:#6366f1;border-right-color:#a855f7;animation:loaderSpin 1.4s cubic-bezier(.4,0,.2,1) infinite}
+.loader-ring:nth-child(2){inset:8px;border-bottom-color:#6366f1;border-left-color:#a855f7;animation:loaderSpin 1s cubic-bezier(.4,0,.2,1) infinite reverse}
+.loader-ring:nth-child(3){inset:16px;border-top-color:#818cf8;animation:loaderSpin .8s cubic-bezier(.4,0,.2,1) infinite}
+.loader-core{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#a855f7,#6366f1);box-shadow:0 0 20px rgba(99,102,241,.4),0 0 60px rgba(168,85,247,.2);animation:corePulse 2s ease-in-out infinite}
+@keyframes corePulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.8}50%{transform:translate(-50%,-50%) scale(1.2);opacity:1}}
+@keyframes loaderSpin{to{transform:rotate(360deg)}}
+#loading p{font-size:14px;color:rgba(255,255,255,.45);letter-spacing:3px;background:linear-gradient(90deg,#818cf8,#a855f7,#6366f1);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 2s linear infinite;margin-bottom:8px}
+@keyframes shimmer{0%{background-position:0% center}100%{background-position:200% center}}
+.loading-progress{width:160px;height:2px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden}
+.loading-progress-bar{height:100%;width:0%;background:linear-gradient(90deg,#6366f1,#a855f7);border-radius:2px;transition:width .4s ease}
+
+/* ── Canvas ───────────────────────────────────────────── */
 #canvas-container{position:fixed;inset:0;z-index:0}
 canvas{display:block;width:100%;height:100%}
 
-/* Header */
-#header{position:fixed;top:0;left:0;right:0;z-index:20;text-align:center;padding:32px 20px 0;pointer-events:none}
-#header h1{font-size:clamp(28px,5vw,52px);font-weight:700;color:#fff;text-shadow:0 0 40px rgba(0,212,255,.4),0 0 80px rgba(179,102,255,.2);letter-spacing:2px;margin-bottom:8px}
-#header h1 .globe-icon{display:inline-block;animation:floatGlobe 3s ease-in-out infinite}
-@keyframes floatGlobe{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-#header p{font-size:clamp(14px,2vw,20px);color:rgba(255,255,255,.7);text-shadow:0 0 20px rgba(0,212,255,.3);letter-spacing:4px}
+/* ── Header ───────────────────────────────────────────── */
+#header{position:fixed;top:0;left:0;right:0;z-index:20;padding:32px 28px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#header-left{pointer-events:auto}
+#header h1{font-size:clamp(18px,2.8vw,34px);font-weight:700;background:linear-gradient(135deg,#fff 30%,#818cf8 65%,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-.5px;margin-bottom:3px;line-height:1.15}
+#header .subtitle{font-size:12px;color:rgba(255,255,255,.35);letter-spacing:3px;font-weight:400}
+#stats{display:flex;gap:16px;pointer-events:auto;background:rgba(255,255,255,.04);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:10px 18px}
+.stat-item{text-align:center;min-width:44px}
+.stat-value{font-size:17px;font-weight:600;color:#fff;line-height:1.3;letter-spacing:-.3px}
+.stat-label{font-size:9px;color:rgba(255,255,255,.3);letter-spacing:.8px;text-transform:uppercase;margin-top:1px}
 
-/* Cards container */
-#cards-container{position:fixed;inset:0;z-index:10;pointer-events:none}
-.card{position:absolute;pointer-events:auto;cursor:pointer;transform:translate(-50%,-50%);transition:opacity .4s ease,transform .4s ease;will-change:transform,opacity}
-.card-inner{width:150px;background:rgba(8,12,30,.75);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:14px;overflow:hidden;border:1px solid rgba(0,212,255,.25);box-shadow:0 0 25px rgba(0,212,255,.15);transition:all .35s cubic-bezier(.22,1,.36,1);position:relative}
-.card-inner::before{content:'';position:absolute;inset:-1px;border-radius:15px;background:linear-gradient(135deg,rgba(0,212,255,.3),rgba(179,102,255,.3));z-index:-1;opacity:0;transition:opacity .35s ease}
-.card:hover .card-inner{transform:scale(1.12) translateY(-4px);border-color:rgba(0,212,255,.6);box-shadow:0 0 40px rgba(0,212,255,.35),0 0 80px rgba(179,102,255,.15),0 20px 40px rgba(0,0,0,.5)}
-.card:hover .card-inner::before{opacity:1}
-.card:active .card-inner{transform:scale(1.05)}
-.card-image{width:100%;height:100px;object-fit:cover;display:block;border-bottom:1px solid rgba(255,255,255,.05)}
-.card-label{padding:10px 12px 12px;text-align:center}
-.card-label .name-cn{font-size:15px;font-weight:600;color:#fff;line-height:1.3}
-.card-label .name-en{font-size:11px;color:rgba(255,255,255,.45);margin-top:2px;letter-spacing:.5px}
-.card-label .country{font-size:10px;color:rgba(0,212,255,.55);margin-top:4px;letter-spacing:1px}
+/* ── Search / Filter ──────────────────────────────────── */
+#search-bar{position:fixed;top:100px;left:28px;z-index:20;display:flex;flex-direction:column;gap:10px;pointer-events:none;max-width:260px}
+#search-input{pointer-events:auto;padding:11px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(10,6,37,.7);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#fff;font-size:13px;outline:none;transition:all .3s;width:100%;letter-spacing:.3px}
+#search-input:focus{border-color:rgba(99,102,241,.4);background:rgba(10,6,37,.88);box-shadow:0 0 20px rgba(99,102,241,.08)}
+#search-input::placeholder{color:rgba(255,255,255,.22);font-weight:300}
+#filter-tags{display:flex;gap:5px;flex-wrap:wrap;pointer-events:auto}
+.filter-tag{padding:5px 12px;border-radius:8px;font-size:10px;font-weight:500;letter-spacing:.3px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.03);color:rgba(255,255,255,.45);cursor:pointer;transition:all .3s;pointer-events:auto;backdrop-filter:blur(8px);user-select:none}
+.filter-tag:hover{border-color:rgba(99,102,241,.25);color:rgba(255,255,255,.65)}
+.filter-tag.active{background:rgba(99,102,241,.2);border-color:rgba(99,102,241,.4);color:#818cf8}
 
-/* Hint */
-#hint{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);z-index:20;color:rgba(255,255,255,.3);font-size:13px;letter-spacing:1px;text-align:center;pointer-events:none;animation:pulseHint 3s ease-in-out infinite;white-space:nowrap}
-@keyframes pulseHint{0%,100%{opacity:.3}50%{opacity:.6}}
+/* ── Controls ─────────────────────────────────────────── */
+#controls{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);z-index:20;display:flex;gap:8px;pointer-events:none;align-items:center}
+#controls .ctrl-group{display:flex;gap:6px;pointer-events:none}
+.ctrl-btn{pointer-events:auto;width:40px;height:40px;border:none;border-radius:12px;background:rgba(255,255,255,.05);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.5);font-size:15px;cursor:pointer;transition:all .3s cubic-bezier(.22,1,.36,1);display:flex;align-items:center;justify-content:center;position:relative}
+.ctrl-btn:hover{background:rgba(99,102,241,.18);border-color:rgba(99,102,241,.3);color:#fff;transform:translateY(-2px)}
+.ctrl-btn:active{transform:translateY(0);scale:.95}
+.ctrl-btn.active{background:rgba(99,102,241,.22);border-color:rgba(99,102,241,.4);color:#818cf8;box-shadow:0 0 16px rgba(99,102,241,.12)}
+.ctrl-btn .ctrl-tooltip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);font-size:10px;color:rgba(255,255,255,.5);white-space:nowrap;background:rgba(10,6,37,.8);backdrop-filter:blur(8px);padding:4px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.06);opacity:0;pointer-events:none;transition:opacity .2s}
+.ctrl-btn:hover .ctrl-tooltip{opacity:1}
+.ctrl-separator{width:1px;height:24px;background:rgba(255,255,255,.06);margin:0 4px}
 
-/* Modal */
-.modal-overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(5,5,16,.85);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);opacity:0;visibility:hidden;transition:all .5s cubic-bezier(.22,1,.36,1)}
-.modal-overlay.active{opacity:1;visibility:visible}
-.modal-content{background:rgba(10,14,35,.9);border:1px solid rgba(0,212,255,.2);border-radius:20px;padding:36px;max-width:760px;width:90%;max-height:85vh;overflow-y:auto;position:relative;transform:scale(.92) translateY(20px);transition:transform .5s cubic-bezier(.22,1,.36,1);box-shadow:0 0 60px rgba(0,212,255,.1),0 0 120px rgba(179,102,255,.05)}
-.modal-overlay.active .modal-content{transform:scale(1) translateY(0)}
-.modal-close{position:absolute;top:16px;right:20px;width:36px;height:36px;border:none;background:rgba(255,255,255,.05);border-radius:50%;color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .3s;line-height:1}
-.modal-close:hover{background:rgba(255,255,255,.15);transform:rotate(90deg)}
-.modal-header{margin-bottom:24px;padding-right:40px}
-.modal-header h2{font-size:clamp(22px,3vw,30px);color:#fff;margin-bottom:4px;text-shadow:0 0 20px rgba(0,212,255,.3)}
-.modal-header .sub{font-size:14px;color:rgba(255,255,255,.45);letter-spacing:1px}
-.modal-header .sub span{color:rgba(0,212,255,.7)}
-.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.photo-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;transition:all .35s cubic-bezier(.22,1,.36,1);cursor:pointer;display:block;border:1px solid rgba(255,255,255,.05)}
-.photo-grid img:hover{transform:scale(1.04);box-shadow:0 0 25px rgba(0,212,255,.25);border-color:rgba(0,212,255,.3)}
+/* ── Attraction Markers ──────────────────────────────── */
+#markers-container{position:fixed;inset:0;z-index:15;pointer-events:none}
+.marker{position:absolute;cursor:pointer;pointer-events:auto;transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .45s ease;will-change:transform,opacity}
+.marker-dot{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(129,140,248,.95),rgba(99,102,241,.5));border:2px solid rgba(255,255,255,.7);box-shadow:0 0 12px rgba(99,102,241,.4),0 0 30px rgba(99,102,241,.15),inset 0 1px 0 rgba(255,255,255,.3);transition:all .35s ease;position:relative}
+.marker-dot::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:1px solid rgba(129,140,248,.3);animation:markerPulse 2.5s ease-in-out infinite}
+@keyframes markerPulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.5}50%{transform:translate(-50%,-50%) scale(1.35);opacity:0}}
+.marker:hover .marker-dot,.marker.active .marker-dot{transform:scale(1.35);border-color:#fff;box-shadow:0 0 20px rgba(99,102,241,.6),0 0 50px rgba(99,102,241,.25)}
+.marker-label{position:absolute;left:50%;transform:translateX(-50%);top:22px;white-space:nowrap;font-size:11px;font-weight:500;color:#fff;text-shadow:0 0 8px rgba(0,0,0,.8),0 2px 4px rgba(0,0,0,.5);letter-spacing:.3px;opacity:0;transition:opacity .3s ease;pointer-events:none}
+.marker:hover .marker-label,.marker.active .marker-label{opacity:1}
 
-/* Scrollbar */
-.modal-content::-webkit-scrollbar{width:4px}
-.modal-content::-webkit-scrollbar-track{background:transparent}
-.modal-content::-webkit-scrollbar-thumb{background:rgba(0,212,255,.3);border-radius:2px}
+/* ── Detail Panel ────────────────────────────────────── */
+#panel-overlay{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .45s ease}
+#panel-overlay.visible{opacity:1;pointer-events:auto}
 
-/* Responsive */
+#panel{position:fixed;right:-420px;top:0;bottom:0;z-index:30;width:400px;background:rgba(10,6,37,.92);backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px);border-left:1px solid rgba(255,255,255,.06);transition:right .5s cubic-bezier(.22,1,.36,1);overflow-y:auto;pointer-events:auto;box-shadow:-10px 0 40px rgba(0,0,0,.3)}
+#panel.open{right:0}
+#panel::-webkit-scrollbar{width:3px}
+#panel::-webkit-scrollbar-track{background:transparent}
+#panel::-webkit-scrollbar-thumb{background:rgba(99,102,241,.2);border-radius:3px}
+
+.panel-inner{padding:0;padding-bottom:32px}
+.panel-banner-wrap{position:relative;width:100%;height:200px;overflow:hidden;flex-shrink:0}
+#panel-banner{width:100%;height:100%;object-fit:cover;display:block}
+.panel-banner-gradient{position:absolute;bottom:0;left:0;right:0;height:60%;background:linear-gradient(transparent,rgba(10,6,37,1))}
+
+.panel-close{position:absolute;top:16px;right:16px;z-index:2;width:32px;height:32px;border:none;background:rgba(0,0,0,.4);backdrop-filter:blur(8px);border-radius:50%;color:rgba(255,255,255,.7);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .3s}
+.panel-close:hover{background:rgba(255,255,255,.15);color:#fff;transform:rotate(90deg)}
+
+.panel-body{padding:0 24px}
+.panel-category{display:inline-block;padding:4px 12px;border-radius:6px;font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;margin:-8px 0 14px}
+.panel-name{font-size:26px;font-weight:700;color:#fff;margin-bottom:2px;line-height:1.2;letter-spacing:-.3px}
+.panel-name-en{font-size:14px;color:rgba(255,255,255,.3);margin-bottom:6px;font-weight:400}
+.panel-meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.panel-meta-item{display:flex;align-items:center;gap:5px;font-size:12px;color:rgba(255,255,255,.45)}
+.panel-meta-item .meta-icon{font-size:13px}
+
+.panel-divider{height:1px;background:linear-gradient(90deg,rgba(99,102,241,.25),transparent 80%);margin-bottom:18px}
+.panel-section-title{font-size:11px;font-weight:600;color:rgba(255,255,255,.3);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+.panel-desc{font-size:14px;line-height:1.75;color:rgba(255,255,255,.7);margin-bottom:20px}
+
+.panel-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px}
+.panel-fact{padding:12px 14px;background:rgba(255,255,255,.025);border-radius:10px;border:1px solid rgba(255,255,255,.04)}
+.panel-fact-label{font-size:9px;color:rgba(255,255,255,.25);letter-spacing:.8px;text-transform:uppercase;margin-bottom:4px}
+.panel-fact-value{font-size:13px;font-weight:500;color:rgba(255,255,255,.75);line-height:1.4}
+
+.panel-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.panel-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;cursor:pointer;transition:all .35s;border:1px solid rgba(255,255,255,.04)}
+.panel-photos img:hover{transform:scale(1.05);box-shadow:0 0 20px rgba(99,102,241,.15);border-color:rgba(99,102,241,.12)}
+
+/* ── Hint ─────────────────────────────────────────────── */
+#hint{position:fixed;bottom:82px;left:50%;transform:translateX(-50%);z-index:20;font-size:11px;color:rgba(255,255,255,.15);letter-spacing:1.5px;text-align:center;pointer-events:none;animation:fadeHint 5s ease-in-out infinite}
+@keyframes fadeHint{0%,100%{opacity:.15}50%{opacity:.4}}
+
+/* ── Zoom indicator ───────────────────────────────────── */
+#zoom-level{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);z-index:21;font-size:10px;color:rgba(255,255,255,.2);pointer-events:none;opacity:0;transition:opacity .5s ease;letter-spacing:.5px}
+#zoom-level.show{opacity:1}
+
+/* ── Responsive ───────────────────────────────────────── */
+@media(max-width:900px){
+  #header{padding:24px 16px 0;flex-direction:column;gap:14px}
+  #stats{gap:10px;padding:8px 14px;width:100%}
+  #search-bar{top:145px;left:16px;max-width:200px}
+  #panel{width:380px;right:-380px}
+}
 @media(max-width:768px){
-  #header{padding:24px 16px 0}
-  #header h1{font-size:clamp(22px,6vw,36px)}
-  #header p{font-size:13px;letter-spacing:2px}
-  .card-inner{width:120px}
-  .card-image{height:80px}
-  .card-label{padding:8px 10px 10px}
-  .card-label .name-cn{font-size:13px}
-  .card-label .name-en{font-size:10px}
-  .modal-content{padding:24px;max-width:95%}
-  .photo-grid{grid-template-columns:repeat(2,1fr);gap:8px}
-  #hint{font-size:11px;bottom:20px}
+  #search-bar{top:145px;left:16px;max-width:180px}
+  #search-input{padding:9px 14px;font-size:12px}
+  #panel{width:100%;right:-100%;max-width:100vw}
+  #panel.open{right:0}
+  .panel-banner-wrap{height:180px}
+  .stat-value{font-size:15px}
+  .stat-label{font-size:8px}
+  #hint{bottom:72px}
+  #controls{bottom:24px}
+  .ctrl-btn{width:38px;height:38px;font-size:14px}
 }
 @media(max-width:480px){
-  .card-inner{width:100px}
-  .card-image{height:68px}
-  .card-label{padding:6px 8px 8px}
-  .card-label .name-cn{font-size:12px}
-  .card-label .name-en{font-size:9px}
-  .card-label .country{font-size:9px}
-  .modal-content{padding:16px}
-  .photo-grid{grid-template-columns:repeat(2,1fr);gap:6px}
+  #header h1{font-size:17px}
+  #header .subtitle{font-size:10px;letter-spacing:2px}
+  #search-bar{top:138px;max-width:160px}
+  #filter-tags{gap:4px}
+  .filter-tag{font-size:9px;padding:4px 10px}
+  #panel{width:100%;right:-100%}
+  .panel-banner-wrap{height:160px}
+  .panel-body{padding:0 16px}
+  .panel-name{font-size:22px}
+  .panel-facts{grid-template-columns:1fr}
+  .panel-photos{grid-template-columns:repeat(3,1fr);gap:4px}
+  #stats{gap:8px;padding:6px 12px}
+  .stat-value{font-size:13px}
 }
 
-/* Selection style */
-::selection{background:rgba(0,212,255,.3);color:#fff}
+/* ── Touch-friendly adjustments ──────────────────────── */
+@media(hover:none) and (pointer:coarse){
+  .marker-dot{width:18px;height:18px}
+  .marker-dot::after{width:36px;height:36px}
+  .ctrl-btn{width:44px;height:44px;font-size:16px}
+}
 </style>
 </head>
 <body>
 
+<!-- Animated Background -->
+<div id="bg-gradient"></div>
+
+<!-- Loading -->
 <div id="loading">
-  <div class="spinner"></div>
-  <p>加载宇宙中 ...</p>
+  <div class="loader-container">
+    <div class="loader-ring"></div>
+    <div class="loader-ring"></div>
+    <div class="loader-ring"></div>
+    <div class="loader-core"></div>
+  </div>
+  <p>加载世界地图 · 探索全球景点</p>
+  <div class="loading-progress"><div class="loading-progress-bar" id="progress-bar"></div></div>
 </div>
 
-<div id="canvas-container" data-od-id="scene-container"></div>
+<!-- Canvas -->
+<div id="canvas-container"></div>
 
-<header id="header" data-od-id="page-header">
-  <h1><span class="globe-icon">🌍</span> My World Album</h1>
-  <p>探索世界的每个角落</p>
+<!-- Header -->
+<header id="header">
+  <div id="header-left">
+    <h1>世界旅游景点导览</h1>
+    <div class="subtitle">WORLD TRAVEL GUIDE · 3D 交互体验</div>
+  </div>
+  <div id="stats">
+    <div class="stat-item"><div class="stat-value" id="statPlaces">0</div><div class="stat-label">景点</div></div>
+    <div class="stat-item"><div class="stat-value" id="statCountries">0</div><div class="stat-label">国家</div></div>
+    <div class="stat-item"><div class="stat-value" id="statContinents">0</div><div class="stat-label">大洲</div></div>
+  </div>
 </header>
 
-<div id="cards-container"></div>
+<!-- Search / Filter -->
+<div id="search-bar">
+  <input id="search-input" type="text" placeholder="搜索景点名称、国家..." autocomplete="off">
+  <div id="filter-tags"></div>
+</div>
 
-<div id="hint">🖱 拖拽旋转 · 点击卡片浏览相册</div>
+<!-- Markers Container -->
+<div id="markers-container"></div>
 
-<div data-od-id="modal-overlay" class="modal-overlay" id="modal">
-  <div class="modal-content">
-    <button class="modal-close" id="modalClose">✕</button>
-    <div class="modal-header">
-      <h2 id="modalTitle"></h2>
-      <div class="sub" id="modalSub"></div>
+<!-- Controls -->
+<div id="controls">
+  <div class="ctrl-group">
+    <button class="ctrl-btn" id="btnZoomIn" title="放大"><span>＋</span><span class="ctrl-tooltip">放大</span></button>
+    <button class="ctrl-btn" id="btnZoomOut" title="缩小"><span>−</span><span class="ctrl-tooltip">缩小</span></button>
+  </div>
+  <div class="ctrl-separator"></div>
+  <div class="ctrl-group">
+    <button class="ctrl-btn active" id="btnAutoRotate" title="自动旋转"><span>⟳</span><span class="ctrl-tooltip">自动旋转</span></button>
+    <button class="ctrl-btn" id="btnReset" title="重置视角"><span>⌖</span><span class="ctrl-tooltip">重置视角</span></button>
+  </div>
+</div>
+
+<!-- Zoom Level Indicator -->
+<div id="zoom-level"></div>
+
+<!-- Hint -->
+<div id="hint">拖拽旋转 · 滚轮缩放 · 点击标记查看景点详情</div>
+
+<!-- Panel Overlay -->
+<div id="panel-overlay"></div>
+
+<!-- Detail Panel -->
+<div id="panel">
+  <div class="panel-inner">
+    <div class="panel-banner-wrap">
+      <img id="panel-banner" src="" alt="">
+      <div class="panel-banner-gradient"></div>
+      <button class="panel-close">✕</button>
     </div>
-    <div class="photo-grid" id="modalGrid"></div>
+    <div class="panel-body">
+      <div class="panel-category" id="panel-category"></div>
+      <div class="panel-name" id="panel-name"></div>
+      <div class="panel-name-en" id="panel-name-en"></div>
+      <div class="panel-meta" id="panel-meta"></div>
+      <div class="panel-divider"></div>
+      <div class="panel-section-title">景点介绍</div>
+      <div class="panel-desc" id="panel-desc"></div>
+      <div class="panel-section-title">趣味数据</div>
+      <div class="panel-facts" id="panel-facts"></div>
+      <div class="panel-section-title">照片集锦</div>
+      <div class="panel-photos" id="panel-photos"></div>
+    </div>
   </div>
 </div>
 
@@ -134,36 +266,239 @@ canvas{display:block;width:100%;height:100%}
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-// ── Data ──────────────────────────────────────────────
-const destinations = [
-  { id:'tokyo',    name:'东京',    nameEn:'Tokyo',    country:'日本' },
-  { id:'paris',    name:'巴黎',    nameEn:'Paris',    country:'法国' },
-  { id:'iceland',  name:'冰岛',    nameEn:'Iceland',  country:'冰岛' },
-  { id:'sahara',   name:'撒哈拉',  nameEn:'Sahara',   country:'摩洛哥' },
-  { id:'bali',     name:'巴厘岛',  nameEn:'Bali',     country:'印度尼西亚' },
-  { id:'newyork',  name:'纽约',    nameEn:'New York', country:'美国' },
+// ══════════════════════════════════════════════════════════════
+//  DATA — 世界著名旅游景点（经纬度 → 3D 坐标映射）
+// ══════════════════════════════════════════════════════════════
+const attractions = [
+  // ── 亚洲 ──
+  { id:'greatwall',      name:'万里长城',      nameEn:'The Great Wall',        country:'中国',          continent:'亚洲', lat:40.4319, lng:116.5704, category:'历史遗迹', color:'#ef4444',
+    desc:'万里长城是中国古代的军事防御工程，始建于公元前7世纪，全长约21,196公里。它蜿蜒于崇山峻岭之间，被誉为世界七大奇迹之一，是中华民族坚韧不拔精神的象征。',
+    facts:[{l:'建造年代',v:'公元前7世纪 — 1644年'},{l:'总长度',v:'21,196公里'},{l:'联合国教科文组织',v:'世界文化遗产 1987'},{l:'最高烽火台',v:'1,434米（望京楼）'}]},
+  { id:'tajmahal',       name:'泰姬陵',        nameEn:'Taj Mahal',              country:'印度',          continent:'亚洲', lat:27.1751, lng:78.0421, category:'历史遗迹', color:'#f59e0b',
+    desc:'泰姬陵是莫卧儿帝国皇帝沙贾汗为纪念其爱妃泰姬·玛哈尔而建的陵墓，位于阿格拉。融合了波斯、伊斯兰和印度建筑风格，这座纯白色大理石陵墓被誉为「完美珍宝」，是印度最著名的标志性建筑。',
+    facts:[{l:'建造年份',v:'1632 — 1653年'},{l:'主体材料',v:'白色大理石镶嵌宝石'},{l:'每日游客',v:'约3 — 4万人'},{l:'建造者',v:'沙贾汗皇帝'}]},
+  { id:'fuji',           name:'富士山',        nameEn:'Mount Fuji',             country:'日本',          continent:'亚洲', lat:35.3606, lng:138.7274, category:'自然景观', color:'#ec4899',
+    desc:'富士山是日本最高峰，海拔3,776米，是一座休眠活火山。以其完美的圆锥形山体闻名于世，是日本最具代表性的自然象征，被列为世界文化遗产，也是无数艺术家创作的灵感源泉。',
+    facts:[{l:'海拔',v:'3,776米'},{l:'火山类型',v:'活火山（休眠）'},{l:'最近喷发',v:'1707年（宝永大喷发）'},{l:'登顶季节',v:'7月 — 9月'}]},
+  { id:'halong',         name:'下龙湾',        nameEn:'Ha Long Bay',            country:'越南',          continent:'亚洲', lat:20.9101, lng:107.1839, category:'自然景观', color:'#14b8a6',
+    desc:'下龙湾位于越南北部，以海面上耸立的约1,600座石灰岩岛屿和喀斯特地貌闻名。这片翡翠色的海湾被联合国教科文组织列为世界自然遗产，被誉为「海上桂林」。',
+    facts:[{l:'岛屿数量',v:'约1,969座'},{l:'海湾面积',v:'1,553平方公里'},{l:'联合国教科文组织',v:'世界自然遗产 1994'},{l:'最高岛屿',v:'约200米'}]},
+  { id:'angkor',         name:'吴哥窟',        nameEn:'Angkor Wat',             country:'柬埔寨',        continent:'亚洲', lat:13.4125, lng:103.8670, category:'历史遗迹', color:'#d97706',
+    desc:'吴哥窟是世界上最大的宗教建筑群，建于12世纪，原为印度教寺庙后转为佛教寺院。它是高棉古典建筑的巅峰之作，柬埔寨的国宝，其标志性剪影出现在柬埔寨国旗之上。',
+    facts:[{l:'建造年代',v:'12世纪'},{l:'占地',v:'162.6公顷'},{l:'建筑风格',v:'高棉古典建筑'},{l:'联合国教科文组织',v:'世界文化遗产 1992'}]},
+  { id:'zhangjiajie',    name:'张家界国家森林公园',nameEn:'Zhangjiajie',         country:'中国',          continent:'亚洲', lat:29.3990, lng:110.4790, category:'自然景观', color:'#84cc16',
+    desc:'张家界以3,000多座石英砂岩柱峰闻名，是电影《阿凡达》中「悬浮山」的灵感来源。这里的砂岩峰林地貌全球罕见，云雾缭绕时宛若仙境，被誉为「缩小的仙境，放大的盆景」。',
+    facts:[{l:'石柱数量',v:'3,000余座'},{l:'最高峰',v:'1,260米'},{l:'联合国教科文组织',v:'世界自然遗产 1992'},{l:'电影取景',v:'《阿凡达》潘多拉星球'}]},
+  { id:'petra',          name:'佩特拉古城',    nameEn:'Petra',                   country:'约旦',          continent:'亚洲', lat:30.3285, lng:35.4444, category:'历史遗迹', color:'#d97706',
+    desc:'佩特拉是纳巴泰人在岩壁上雕刻的古城，始建于公元前3世纪。其著名的卡兹尼神殿在峡谷尽头突然出现，是世界上最壮观的考古遗址之一，因岩石色彩而被称为「玫瑰城」。',
+    facts:[{l:'建造年代',v:'公元前3世纪'},{l:'建筑风格',v:'岩壁雕刻'},{l:'联合国教科文组织',v:'世界文化遗产 1985'},{l:'别称',v:'玫瑰城（Rose City）'}]},
+  { id:'burj',           name:'哈利法塔',      nameEn:'Burj Khalifa',            country:'阿联酋',        continent:'亚洲', lat:25.1972, lng:55.2744, category:'地标建筑', color:'#3b82f6',
+    desc:'哈利法塔是世界上最高的建筑，高828米，共163层。由芝加哥建筑师阿德里安·史密斯设计，2010年建成。外观设计灵感来自沙漠之花Hymenocallis，是迪拜的现代建筑奇迹。',
+    facts:[{l:'总高度',v:'828米'},{l:'楼层数',v:'163层'},{l:'建造时间',v:'2004 — 2010年'},{l:'电梯速度',v:'10米/秒（世界最快）'}]},
+
+  // ── 欧洲 ──
+  { id:'eiffel',         name:'埃菲尔铁塔',    nameEn:'Eiffel Tower',           country:'法国',          continent:'欧洲', lat:48.8584, lng:2.2945, category:'地标建筑', color:'#6366f1',
+    desc:'埃菲尔铁塔是巴黎的永恒象征，建于1889年法国大革命100周年之际。最初备受争议，如今每年接待约700万游客，是全球最著名、最浪漫的地标建筑之一。',
+    facts:[{l:'高度',v:'330米（含天线）'},{l:'建造年份',v:'1887 — 1889年'},{l:'总重量',v:'10,100吨'},{l:'年访客',v:'约700万人'}]},
+  { id:'colosseum',      name:'罗马斗兽场',    nameEn:'Colosseum',              country:'意大利',        continent:'欧洲', lat:41.8902, lng:12.4922, category:'历史遗迹', color:'#f97316',
+    desc:'罗马斗兽场是古罗马帝国时期最大的椭圆形竞技场，建于公元70 — 80年。这里曾举办角斗士比赛和大型表演，最多可容纳5万观众，是古罗马建筑与工程技术的巅峰之作。',
+    facts:[{l:'建造年代',v:'公元70 — 80年'},{l:'观众容量',v:'约5万人'},{l:'主体材料',v:'石灰岩与混凝土'},{l:'活动类型',v:'角斗士比赛、公开表演'}]},
+  { id:'santorini',      name:'圣托里尼',      nameEn:'Santorini',               country:'希腊',          continent:'欧洲', lat:36.3932, lng:25.4615, category:'自然景观', color:'#3b82f6',
+    desc:'圣托里尼是爱琴海上最迷人的火山岛，以标志性的蓝白色悬崖小屋、壮丽的日落和火山地貌闻名于世。伊亚小镇的日落被公认为世界最美，是浪漫旅行者心中的梦想目的地。',
+    facts:[{l:'岛屿类型',v:'火山岛'},{l:'最近喷发',v:'1950年'},{l:'主要城镇',v:'费拉、伊亚'},{l:'最佳旅游季节',v:'4月 — 10月'}]},
+  { id:'aurora',         name:'北极光',        nameEn:'Aurora Borealis',         country:'挪威 / 芬兰',   continent:'欧洲', lat:68.0000, lng:20.0000, category:'自然奇观', color:'#8b5cf6',
+    desc:'北极光是大自然最壮观的景象之一，由太阳风与地球磁场相互作用产生。在挪威、芬兰、冰岛等北极圈地区，冬季晴朗夜空中常能见到绚丽多彩的极光舞动，是许多人的人生梦想。',
+    facts:[{l:'形成原理',v:'太阳风 + 地球磁场'},{l:'最佳观赏季',v:'9月 — 3月'},{l:'常见颜色',v:'绿、粉、紫、蓝'},{l:'最佳地点',v:'挪威特罗姆瑟、芬兰罗瓦涅米'}]},
+  { id:'matterhorn',     name:'马特洪峰',      nameEn:'Matterhorn',              country:'瑞士',          continent:'欧洲', lat:45.9763, lng:7.6586, category:'自然景观', color:'#14b8a6',
+    desc:'马特洪峰是阿尔卑斯山最著名的山峰，海拔4,478米。其独特的锥形轮廓成为瑞士的象征之一，是登山爱好者的终极挑战，也是欧洲最上镜的山峰之一。',
+    facts:[{l:'海拔',v:'4,478米'},{l:'首次登顶',v:'1865年'},{l:'所在山脉',v:'阿尔卑斯山'},{l:'登山难度',v:'极高（需专业向导）'}]},
+
+  // ── 北美洲 ──
+  { id:'grandcanyon',    name:'大峡谷国家公园',nameEn:'Grand Canyon',           country:'美国',          continent:'北美洲', lat:36.1069, lng:-112.1129, category:'自然景观', color:'#eab308',
+    desc:'大峡谷是科罗拉多河数百万年侵蚀形成的壮丽峡谷，长约446公里，深达1,800米。岩层记录了近20亿年的地质历史，色彩斑斓的岩壁在阳光下变幻出无穷的色彩。',
+    facts:[{l:'峡谷长度',v:'446公里'},{l:'最大深度',v:'1,800米'},{l:'侵蚀形成时间',v:'500 — 600万年'},{l:'最老岩层年龄',v:'约20亿年'}]},
+  { id:'niagara',        name:'尼亚加拉瀑布',  nameEn:'Niagara Falls',          country:'美国 / 加拿大', continent:'北美洲', lat:43.0799, lng:-79.0747, category:'自然景观', color:'#06b6d4',
+    desc:'尼亚加拉瀑布是世界最著名的瀑布之一，由美国瀑布、新娘面纱瀑布和加拿大马蹄瀑布三部分组成。每秒超过280万升的水流量让人震撼，是美加两国共有的自然奇观。',
+    facts:[{l:'水流量',v:'280万升/秒'},{l:'落差',v:'51 — 57米'},{l:'总宽度',v:'约1,200米'},{l:'形成时间',v:'约12,000年前'}]},
+  { id:'chichen',        name:'奇琴伊察',      nameEn:'Chichén Itzá',           country:'墨西哥',        continent:'北美洲', lat:20.6843, lng:-88.5678, category:'历史遗迹', color:'#84cc16',
+    desc:'奇琴伊察是玛雅文明最著名的考古遗址，库库尔坎金字塔是古代天文学与建筑学的完美结合。每年春分日落时，金字塔侧面会出现蛇形光影奇观，体现了玛雅人高超的智慧。',
+    facts:[{l:'建造年代',v:'约公元600年'},{l:'金字塔高度',v:'30米'},{l:'阶梯数量',v:'365级（一年365天）'},{l:'联合国教科文组织',v:'世界文化遗产 1988'}]},
+
+  // ── 南美洲 ──
+  { id:'machupicchu',    name:'马丘比丘',      nameEn:'Machu Picchu',           country:'秘鲁',          continent:'南美洲', lat:-13.1631, lng:-72.5450, category:'历史遗迹', color:'#10b981',
+    desc:'马丘比丘是印加帝国最著名的遗迹，建于15世纪，安第斯山脉海拔2,430米的山脊之上。它被称为「天空之城」，是南美洲最重要的考古遗址和最壮观的旅游目的地之一。',
+    facts:[{l:'建造年代',v:'约1450年'},{l:'海拔',v:'2,430米'},{l:'重新发现',v:'1911年（海勒姆·宾厄姆）'},{l:'建筑数量',v:'约200座'}]},
+  { id:'iguazu',         name:'伊瓜苏瀑布',    nameEn:'Iguazu Falls',           country:'阿根廷 / 巴西', continent:'南美洲', lat:-25.6953, lng:-54.4367, category:'自然景观', color:'#0ea5e9',
+    desc:'伊瓜苏瀑布是世界上最壮观的瀑布系统之一，由275条瀑布组成，横跨2.7公里。其巨大的水量和雷鸣般的咆哮声令人叹为观止，「魔鬼之喉」是其最壮观的段落。',
+    facts:[{l:'瀑布数量',v:'275条'},{l:'总宽度',v:'2.7公里'},{l:'最高落差',v:'82米'},{l:'最大流量',v:'1,700立方米/秒'}]},
+  { id:'salar',          name:'乌尤尼盐沼',    nameEn:'Salar de Uyuni',         country:'玻利维亚',      continent:'南美洲', lat:-20.1338, lng:-67.4891, category:'自然奇观', color:'#a3e635',
+    desc:'乌尤尼盐沼是世界最大的盐滩，面积达10,582平方公里。雨季时薄薄的水层覆盖在盐壳上，形成无边无际的「天空之镜」，是地球上最超现实、最令人震撼的自然景观之一。',
+    facts:[{l:'总面积',v:'10,582平方公里'},{l:'海拔',v:'3,656米'},{l:'盐储量',v:'约100亿吨'},{l:'锂储量',v:'占全球50%以上'}]},
+  { id:'easter',         name:'复活节岛',      nameEn:'Easter Island / Rapa Nui',country:'智利',          continent:'南美洲', lat:-27.1127, lng:-109.3497, category:'历史遗迹', color:'#f97316',
+    desc:'复活节岛以近千座神秘的摩艾石像闻名于世，是世界上最偏远的有人居住岛屿之一。这些巨大石像由拉帕努伊人在公元1250 — 1500年间雕刻，至今仍是未解之谜。',
+    facts:[{l:'摩艾石像数量',v:'约887尊'},{l:'最高石像',v:'11米（约82吨）'},{l:'最重石像',v:'约86吨'},{l:'联合国教科文组织',v:'世界文化遗产 1995'}]},
+
+  // ── 非洲 ──
+  { id:'pyramids',       name:'吉萨金字塔',    nameEn:'Pyramids of Giza',       country:'埃及',          continent:'非洲', lat:29.9792, lng:31.1342, category:'历史遗迹', color:'#f59e0b',
+    desc:'吉萨金字塔是古代世界七大奇迹中唯一尚存的建筑，建于约公元前2560年。最大的胡夫金字塔由约230万块巨石建成，每块平均重2.5吨，其建造精度至今令人惊叹。',
+    facts:[{l:'建造年代',v:'约公元前2560年'},{l:'原高度',v:'146.6米'},{l:'石块数量',v:'约230万块'},{l:'建造工期',v:'约20年'}]},
+  { id:'serengeti',      name:'塞伦盖蒂国家公园',nameEn:'Serengeti National Park',country:'坦桑尼亚',      continent:'非洲', lat:-2.3333, lng:34.8333, category:'自然景观', color:'#eab308',
+    desc:'塞伦盖蒂是非洲最著名的野生动物保护区之一，面积约30,000平方公里。每年超过150万头角马进行大规模迁徙，是地球上最壮观的野生动物盛景之一。',
+    facts:[{l:'保护面积',v:'约30,000平方公里'},{l:'动物物种',v:'超过300种'},{l:'角马数量',v:'约150万头'},{l:'联合国教科文组织',v:'世界遗产 1981'}]},
+  { id:'victoria',       name:'维多利亚瀑布',  nameEn:'Victoria Falls',         country:'赞比亚 / 津巴布韦',continent:'非洲', lat:-17.9243, lng:25.8567, category:'自然景观', color:'#06b6d4',
+    desc:'维多利亚瀑布是世界上最宽的瀑布之一，宽1,708米，高108米。当地人称其为「莫西奥图尼亚」（雷鸣之烟），巨大的水雾在阳光下常形成绚丽彩虹，壮观无比。',
+    facts:[{l:'宽度',v:'1,708米'},{l:'高度',v:'108米'},{l:'峰值流量',v:'7,500立方米/秒'},{l:'发现者',v:'大卫·利文斯通（1855年）'}]},
+  { id:'table',          name:'桌山',          nameEn:'Table Mountain',          country:'南非',          continent:'非洲', lat:-33.9628, lng:18.4098, category:'自然景观', color:'#84cc16',
+    desc:'桌山是南非开普敦的标志性自然奇观，山顶平坦如桌面，海拔1,086米。2011年被评为世界新七大自然奇观之一，乘坐缆车登顶可俯瞰开普敦市与大西洋的壮丽全景。',
+    facts:[{l:'海拔',v:'1,086米'},{l:'山顶面积',v:'约3公里长'},{l:'植物种类',v:'约1,470种'},{l:'缆车开通',v:'1929年'}]},
+
+  // ── 大洋洲 ──
+  { id:'operahouse',     name:'悉尼歌剧院',    nameEn:'Sydney Opera House',     country:'澳大利亚',      continent:'大洋洲', lat:-33.8568, lng:151.2153, category:'地标建筑', color:'#6366f1',
+    desc:'悉尼歌剧院是20世纪最具标志性的建筑之一，帆船般的独特造型成为澳大利亚的象征。由丹麦建筑师约恩·乌松设计，1973年建成，每年举办超过1,500场世界级演出。',
+    facts:[{l:'建成时间',v:'1973年'},{l:'设计师',v:'约恩·乌松（丹麦）'},{l:'屋顶瓷砖',v:'1,056,000块'},{l:'年访客',v:'1,080万人'}]},
+  { id:'greatbarrier',   name:'大堡礁',        nameEn:'Great Barrier Reef',     country:'澳大利亚',      continent:'大洋洲', lat:-18.2871, lng:147.6991, category:'自然景观', color:'#f472b6',
+    desc:'大堡礁是世界上最大的珊瑚礁系统，由超过2,900个独立礁石组成。它是地球上最大的活体结构，在太空中可见，拥有无与伦比的海洋生物多样性，是潜水爱好者的天堂。',
+    facts:[{l:'总长度',v:'2,300公里'},{l:'总面积',v:'344,400平方公里'},{l:'珊瑚种类',v:'400种以上'},{l:'鱼类种类',v:'1,500种以上'}]},
+  { id:'milford',        name:'米福峡湾',      nameEn:'Milford Sound',          country:'新西兰',        continent:'大洋洲', lat:-44.6583, lng:167.9267, category:'自然景观', color:'#14b8a6',
+    desc:'米福峡湾位于新西兰南岛峡湾国家公园内，是世界最美峡湾之一。陡峭山峰、飞泻瀑布和原始雨林构成壮丽画卷，被英国作家吉卜林誉为「世界第八大奇迹」。',
+    facts:[{l:'长度',v:'16公里'},{l:'最深处',v:'400米'},{l:'年降雨量',v:'6,813毫米'},{l:'排名',v:'世界最佳旅行目的地 Top 10'}]},
+  { id:'bora',           name:'博拉博拉岛',    nameEn:'Bora Bora',              country:'法属波利尼西亚',continent:'大洋洲', lat:-16.5004, lng:-151.7415, category:'海岛度假', color:'#0ea5e9',
+    desc:'博拉博拉岛是南太平洋最美丽的岛屿之一，以碧蓝潟湖和水上别墅闻名。清澈温暖的海水和丰富的海洋生物使其成为世界顶级的蜜月度假胜地，堪称人间天堂。',
+    facts:[{l:'最高峰',v:'727米（奥特马努山）'},{l:'潟湖面积',v:'约50平方公里'},{l:'最佳季节',v:'5月 — 10月'},{l:'特色体验',v:'浮潜、水上屋、环岛游'}]},
 ];
 
 // ── DOM refs ───────────────────────────────────────────
 const container = document.getElementById('canvas-container');
-const cardsContainer = document.getElementById('cards-container');
 const loading = document.getElementById('loading');
-const modal = document.getElementById('modal');
-const modalTitle = document.getElementById('modalTitle');
-const modalSub = document.getElementById('modalSub');
-const modalGrid = document.getElementById('modalGrid');
-const modalClose = document.getElementById('modalClose');
+const progressBar = document.getElementById('progress-bar');
+const markersContainer = document.getElementById('markers-container');
+const panel = document.getElementById('panel');
+const panelOverlay = document.getElementById('panel-overlay');
+const panelClose = document.querySelector('.panel-close');
+const panelBanner = document.getElementById('panel-banner');
+const panelName = document.getElementById('panel-name');
+const panelNameEn = document.getElementById('panel-name-en');
+const panelCategory = document.getElementById('panel-category');
+const panelDesc = document.getElementById('panel-desc');
+const panelMeta = document.getElementById('panel-meta');
+const panelFacts = document.getElementById('panel-facts');
+const panelPhotos = document.getElementById('panel-photos');
+const searchInput = document.getElementById('search-input');
+const filterTags = document.getElementById('filter-tags');
+const btnZoomIn = document.getElementById('btnZoomIn');
+const btnZoomOut = document.getElementById('btnZoomOut');
+const btnAutoRotate = document.getElementById('btnAutoRotate');
+const btnReset = document.getElementById('btnReset');
+const statPlaces = document.getElementById('statPlaces');
+const statCountries = document.getElementById('statCountries');
+const statContinents = document.getElementById('statContinents');
+const hint = document.getElementById('hint');
+const zoomLevel = document.getElementById('zoom-level');
+
+// ── Stats ──────────────────────────────────────────────
+const uniqueCountries = new Set(attractions.map(a => a.country));
+const uniqueContinents = new Set(attractions.map(a => a.continent));
+statPlaces.textContent = attractions.length;
+statCountries.textContent = uniqueCountries.size;
+statContinents.textContent = uniqueContinents.size;
+
+// ── Filter categories ─────────────────────────────────
+let activeCategories = new Set();
+
+const categories = [...new Set(attractions.map(a => a.category))];
+categories.forEach(cat => {
+  const tag = document.createElement('span');
+  tag.className = 'filter-tag';
+  tag.textContent = cat;
+  tag.dataset.category = cat;
+  tag.addEventListener('click', () => {
+    tag.classList.toggle('active');
+    if (tag.classList.contains('active')) {
+      activeCategories.add(cat);
+    } else {
+      activeCategories.delete(cat);
+    }
+    applyFilters();
+  });
+  filterTags.appendChild(tag);
+});
+
+// ── Filter + Search ───────────────────────────────────
+let activeMarkers = [];
+
+function getQuery() {
+  return searchInput.value.trim().toLowerCase();
+}
+
+function markerMatches(marker) {
+  const d = marker.el.dataset;
+  // Category filter
+  if (activeCategories.size > 0 && !activeCategories.has(d.category)) return false;
+  // Search query
+  const q = getQuery();
+  if (q) {
+    const searchStr = (d.name + d.nameen + d.country).toLowerCase();
+    if (!searchStr.includes(q)) return false;
+  }
+  return true;
+}
+
+function applyFilters() {
+  activeMarkers.forEach(m => {
+    const visible = markerMatches(m);
+    m.el.style.display = visible ? '' : 'none';
+    m.visible = visible;
+  });
+  if (panel.classList.contains('open')) {
+    // Check if currently open marker is still visible
+    const activeIndex = markerEls.findIndex(el => el.classList.contains('active'));
+    if (activeIndex >= 0) {
+      const m = activeMarkers[activeIndex];
+      if (m && !m.visible) closePanel();
+    }
+  }
+}
+
+// Debounced search
+let searchTimer;
+searchInput.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(applyFilters, 100);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closePanel(); searchInput.blur(); }
+});
+
+// ══════════════════════════════════════════════════════════════
+//  THREE.JS — 3D Scene
+// ══════════════════════════════════════════════════════════════
+
+// ── Loading progress simulation ────────────────────────
+let loadProgress = 0;
+const loadInterval = setInterval(() => {
+  loadProgress = Math.min(loadProgress + Math.random() * 15, 92);
+  progressBar.style.width = loadProgress + '%';
+}, 200);
+
+function completeLoading() {
+  loadProgress = 100;
+  progressBar.style.width = '100%';
+  clearInterval(loadInterval);
+  setTimeout(() => loading.classList.add('hidden'), 400);
+}
 
 // ── Scene setup ───────────────────────────────────────
 const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+camera.position.set(0, 1.5, 8.5);
 
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-camera.position.set(0, 1.8, 8);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
 container.appendChild(renderer.domElement);
 
 // ── Controls ──────────────────────────────────────────
@@ -172,27 +507,83 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.05;
 controls.rotateSpeed = 0.5;
 controls.autoRotate = true;
-controls.autoRotateSpeed = 0.6;
+controls.autoRotateSpeed = 0.4;
 controls.minDistance = 3.5;
-controls.maxDistance = 18;
+controls.maxDistance = 20;
 controls.target.set(0, 0, 0);
 controls.update();
+let autoRotate = true;
+
+// ── Zoom helpers ──────────────────────────────────────
+function getZoomPercent() {
+  const dist = camera.position.length();
+  const minD = controls.minDistance;
+  const maxD = controls.maxDistance;
+  return 100 - ((dist - minD) / (maxD - minD)) * 100;
+}
+
+function showZoomLabel(val) {
+  zoomLevel.textContent = Math.round(val) + '%';
+  zoomLevel.classList.add('show');
+  clearTimeout(zoomLevel._hideTimer);
+  zoomLevel._hideTimer = setTimeout(() => zoomLevel.classList.remove('show'), 1200);
+}
+
+btnAutoRotate.addEventListener('click', () => {
+  autoRotate = !autoRotate;
+  controls.autoRotate = autoRotate && !panel.classList.contains('open');
+  btnAutoRotate.classList.toggle('active');
+});
+
+btnZoomIn.addEventListener('click', () => {
+  const dir = new THREE.Vector3().copy(camera.position).normalize();
+  const dist = camera.position.length();
+  const newDist = Math.max(controls.minDistance, dist * 0.7);
+  camera.position.copy(dir.multiplyScalar(newDist));
+  controls.update();
+  showZoomLabel(getZoomPercent());
+});
+
+btnZoomOut.addEventListener('click', () => {
+  const dir = new THREE.Vector3().copy(camera.position).normalize();
+  const dist = camera.position.length();
+  const newDist = Math.min(controls.maxDistance, dist * 1.35);
+  camera.position.copy(dir.multiplyScalar(newDist));
+  controls.update();
+  showZoomLabel(getZoomPercent());
+});
+
+btnReset.addEventListener('click', () => {
+  // Animate camera back
+  const startPos = camera.position.clone();
+  const endPos = new THREE.Vector3(0, 1.5, 8.5);
+  const startTime = performance.now();
+  const duration = 600;
+  function animReset(now) {
+    const t = Math.min((now - startTime) / duration, 1);
+    const ease = 1 - Math.pow(1 - t, 3); // easeOutCubic
+    camera.position.lerpVectors(startPos, endPos, ease);
+    controls.update();
+    if (t < 1) requestAnimationFrame(animReset);
+  }
+  requestAnimationFrame(animReset);
+  showZoomLabel(getZoomPercent());
+});
 
 // ── Star field ────────────────────────────────────────
-const STAR_COUNT = 2000;
+const STAR_COUNT = 3000;
 const starGeo = new THREE.BufferGeometry();
 const starPos = new Float32Array(STAR_COUNT * 3);
 const starSizes = new Float32Array(STAR_COUNT);
 const starPhases = new Float32Array(STAR_COUNT);
-
 for (let i = 0; i < STAR_COUNT; i++) {
-  const r = 30 + Math.random() * 70;
+  const r = 50 + Math.random() * 150;
   const theta = Math.random() * Math.PI * 2;
   const phi = Math.acos(2 * Math.random() - 1);
   starPos[i*3]   = r * Math.sin(phi) * Math.cos(theta);
   starPos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
   starPos[i*3+2] = r * Math.cos(phi);
-  starSizes[i]   = 0.3 + Math.random() * 0.7;
+  starSizes[i]   = 0.3 + Math.random() * 0.8;
   starPhases[i]  = Math.random() * Math.PI * 2;
 }
 starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
@@ -202,334 +593,426 @@ starGeo.setAttribute('phase', new THREE.BufferAttribute(starPhases, 1));
 const starMat = new THREE.ShaderMaterial({
   uniforms: { uTime: { value: 0 } },
   vertexShader: `
-    attribute float size;
-    attribute float phase;
-    varying float vAlpha;
-    uniform float uTime;
+    attribute float size; attribute float phase;
+    varying float vAlpha; uniform float uTime;
     void main() {
-      vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+      vec4 mvPos = modelViewMatrix * vec4(position,1.0);
       gl_PointSize = size * (250.0 / -mvPos.z);
       gl_Position = projectionMatrix * mvPos;
-      vAlpha = 0.4 + 0.6 * (0.5 + 0.5 * sin(uTime * 1.2 + phase));
+      vAlpha = 0.3 + 0.7 * (0.5 + 0.5 * sin(uTime * 1.1 + phase));
     }
   `,
   fragmentShader: `
     varying float vAlpha;
     void main() {
-      vec2 c = gl_PointCoord - vec2(0.5);
-      float d = length(c);
-      if (d > 0.5) discard;
-      float a = vAlpha * smoothstep(0.5, 0.0, d);
-      gl_FragColor = vec4(1.0, 1.0, 1.0, a);
+      vec2 c = gl_PointCoord - vec2(0.5); float d = length(c);
+      if(d>0.5)discard;
+      gl_FragColor = vec4(1,1,1, vAlpha * smoothstep(0.5,0.0,d));
     }
   `,
-  transparent: true,
-  depthWrite: false,
-  blending: THREE.AdditiveBlending,
+  transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
 });
-const stars = new THREE.Points(starGeo, starMat);
-scene.add(stars);
+scene.add(new THREE.Points(starGeo, starMat));
 
 // ── Glow texture ──────────────────────────────────────
-function makeGlowTex() {
+function makeGlowTex(type = 'soft') {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.15, 'rgba(200,230,255,0.9)');
-  g.addColorStop(0.4, 'rgba(100,180,255,0.4)');
-  g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 64, 64);
+  const g = ctx.createRadialGradient(32,32,0,32,32,32);
+  if (type === 'sharp') {
+    g.addColorStop(0,'rgba(255,255,255,1)');
+    g.addColorStop(0.15,'rgba(200,225,255,.85)');
+    g.addColorStop(0.4,'rgba(120,80,255,.25)');
+  } else {
+    g.addColorStop(0,'rgba(255,255,255,1)');
+    g.addColorStop(0.1,'rgba(200,225,255,.9)');
+    g.addColorStop(0.25,'rgba(120,80,255,.35)');
+  }
+  g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=g; ctx.fillRect(0,0,64,64);
   return new THREE.CanvasTexture(c);
 }
-const glowTex = makeGlowTex();
+const glowTex = makeGlowTex('soft');
+const glowTexSharp = makeGlowTex('sharp');
 
-// ── Globe particles ──────────────────────────────────
+// ══════════════════════════════════════════════════════════════
+//  THREE-LAYER PARTICLE GLOBE
+// ══════════════════════════════════════════════════════════════
 const GLOBE_RADIUS = 2.3;
-const PARTICLE_COUNT = 3000;
 
-function fibonacciSphere(samples, radius) {
-  const positions = [];
-  const colors = [];
-  const sizes = [];
-  const phases = [];
+function fibonacciSphere(samples, radius, color1, color2, spread, sizeRange) {
+  const positions = [], colors = [], sizes = [], phases = [];
   const phi = Math.PI * (3 - Math.sqrt(5));
-  const c = new THREE.Color();
-
+  const tmp = new THREE.Color();
   for (let i = 0; i < samples; i++) {
     const y = 1 - (i / (samples - 1)) * 2;
     const rAtY = Math.sqrt(1 - y * y);
     const theta = phi * i;
     const x = Math.cos(theta) * rAtY;
     const z = Math.sin(theta) * rAtY;
-
-    const noise = 1 + (Math.random() - 0.5) * 0.06;
+    const noise = 1 + (Math.random() - 0.5) * (spread || 0.04);
     positions.push(x * radius * noise, y * radius * noise, z * radius * noise);
-
-    // Color: cyan to purple
     const mix = (y + 1) / 2;
-    const r = 0.2 + Math.random() * 0.15;
-    c.lerpColors(
-      new THREE.Color(0, 0.83, 1),
-      new THREE.Color(0.6, 0.35, 1),
-      mix
-    );
-    colors.push(c.r, c.g, c.b);
-
-    sizes.push(0.08 + Math.random() * 0.12);
+    tmp.lerpColors(new THREE.Color(color1), new THREE.Color(color2), mix);
+    colors.push(tmp.r, tmp.g, tmp.b);
+    sizes.push(sizeRange[0] + Math.random() * (sizeRange[1] - sizeRange[0]));
     phases.push(Math.random() * Math.PI * 2);
   }
   return { positions, colors, sizes, phases };
 }
 
-// Outer shell
-const outer = fibonacciSphere(PARTICLE_COUNT, GLOBE_RADIUS);
-const globeGeo = new THREE.BufferGeometry();
-globeGeo.setAttribute('position', new THREE.Float32BufferAttribute(outer.positions, 3));
-globeGeo.setAttribute('color', new THREE.Float32BufferAttribute(outer.colors, 3));
-globeGeo.setAttribute('size', new THREE.Float32BufferAttribute(outer.sizes, 1));
-globeGeo.setAttribute('phase', new THREE.Float32BufferAttribute(outer.phases, 1));
+// ── Layer 1: Outer shell ──────────────────────────────
+const outerCount = 5000;
+const outer = fibonacciSphere(outerCount, GLOBE_RADIUS, '#4466ff', '#9944ff', 0.04, [0.06, 0.16]);
+const outerGeo = new THREE.BufferGeometry();
+outerGeo.setAttribute('position', new THREE.Float32BufferAttribute(outer.positions, 3));
+outerGeo.setAttribute('color', new THREE.Float32BufferAttribute(outer.colors, 3));
+outerGeo.setAttribute('size', new THREE.Float32BufferAttribute(outer.sizes, 1));
+outerGeo.setAttribute('phase', new THREE.Float32BufferAttribute(outer.phases, 1));
 
-const globeMat = new THREE.ShaderMaterial({
+const outerMat = new THREE.ShaderMaterial({
   uniforms: { uTime: { value: 0 }, uTexture: { value: glowTex } },
   vertexShader: `
-    attribute float size;
-    attribute float phase;
-    attribute vec3 color;
-    varying vec3 vColor;
-    uniform float uTime;
+    attribute float size; attribute float phase; attribute vec3 color;
+    varying vec3 vColor; uniform float uTime;
     void main() {
-      vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-      float pulse = 1.0 + 0.12 * sin(uTime * 0.8 + phase);
-      gl_PointSize = size * pulse * (350.0 / -mvPos.z);
+      vec4 mvPos = modelViewMatrix * vec4(position,1.0);
+      float pulse = 1.0 + 0.12 * sin(uTime * 0.6 + phase);
+      gl_PointSize = size * pulse * (320.0 / -mvPos.z);
       gl_Position = projectionMatrix * mvPos;
       vColor = color;
     }
   `,
   fragmentShader: `
-    uniform sampler2D uTexture;
-    varying vec3 vColor;
+    uniform sampler2D uTexture; varying vec3 vColor;
     void main() {
       vec4 tex = texture2D(uTexture, gl_PointCoord);
-      gl_FragColor = vec4(vColor, tex.a * 0.9);
+      gl_FragColor = vec4(vColor, tex.a * 0.75);
     }
   `,
-  transparent: true,
-  depthWrite: false,
-  blending: THREE.AdditiveBlending,
+  transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
 });
-const globe = new THREE.Points(globeGeo, globeMat);
-scene.add(globe);
+const outerGlobe = new THREE.Points(outerGeo, outerMat);
+scene.add(outerGlobe);
 
-// Inner glow particles
-const INNER_COUNT = 800;
-const innerPositions = [];
-const innerColors = [];
-const innerSizes = [];
-const innerPhases = [];
-const c2 = new THREE.Color();
-for (let i = 0; i < INNER_COUNT; i++) {
-  const r = Math.cbrt(Math.random()) * GLOBE_RADIUS * 0.75;
-  const theta = Math.random() * Math.PI * 2;
-  const phi = Math.acos(2 * Math.random() - 1);
-  innerPositions.push(
-    r * Math.sin(phi) * Math.cos(theta),
-    r * Math.sin(phi) * Math.sin(theta),
-    r * Math.cos(phi)
-  );
-  c2.lerpColors(new THREE.Color('#00d4ff'), new THREE.Color('#7c4dff'), Math.random());
-  innerColors.push(c2.r * 0.6, c2.g * 0.6, c2.b * 0.6);
-  innerSizes.push(0.04 + Math.random() * 0.06);
-  innerPhases.push(Math.random() * Math.PI * 2);
-}
+// ── Layer 2: Inner layer ──────────────────────────────
+const innerCount = 2000;
+const inner = fibonacciSphere(innerCount, GLOBE_RADIUS * 0.78, '#5577ff', '#aa55ff', 0.03, [0.04, 0.12]);
 const innerGeo = new THREE.BufferGeometry();
-innerGeo.setAttribute('position', new THREE.Float32BufferAttribute(innerPositions, 3));
-innerGeo.setAttribute('color', new THREE.Float32BufferAttribute(innerColors, 3));
-innerGeo.setAttribute('size', new THREE.Float32BufferAttribute(innerSizes, 1));
-innerGeo.setAttribute('phase', new THREE.Float32BufferAttribute(innerPhases, 1));
-const innerMat = globeMat.clone();
-innerMat.uniforms = { uTime: { value: 0 }, uTexture: { value: glowTex } };
-const innerGlobe = new THREE.Points(innerGeo, innerMat);
-scene.add(innerGlobe);
+innerGeo.setAttribute('position', new THREE.Float32BufferAttribute(inner.positions, 3));
+innerGeo.setAttribute('color', new THREE.Float32BufferAttribute(inner.colors, 3));
+innerGeo.setAttribute('size', new THREE.Float32BufferAttribute(inner.sizes, 1));
+innerGeo.setAttribute('phase', new THREE.Float32BufferAttribute(inner.phases, 1));
 
-// Ambient glow sphere behind globe
-const glowGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.4, 32, 32);
-const glowMat2 = new THREE.ShaderMaterial({
-  uniforms: { uTime: { value: 0 } },
+const innerMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 }, uTexture: { value: glowTexSharp } },
   vertexShader: `
-    varying vec3 vNormal;
+    attribute float size; attribute float phase; attribute vec3 color;
+    varying vec3 vColor; uniform float uTime;
     void main() {
-      vNormal = normalize(normalMatrix * normal);
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      vec4 mvPos = modelViewMatrix * vec4(position,1.0);
+      float pulse = 1.0 + 0.15 * sin(uTime * 0.8 + phase * 1.3);
+      gl_PointSize = size * pulse * (280.0 / -mvPos.z);
+      gl_Position = projectionMatrix * mvPos;
+      vColor = color * 1.3;
     }
   `,
   fragmentShader: `
-    uniform float uTime;
-    varying vec3 vNormal;
+    uniform sampler2D uTexture; varying vec3 vColor;
     void main() {
-      float intensity = pow(0.65 - dot(vNormal, vec3(0,0,1.0)), 2.5);
-      intensity = max(0.0, intensity);
-      float pulse = 0.85 + 0.15 * sin(uTime * 0.5);
-      vec3 col = mix(vec3(0.0, 0.5, 1.0), vec3(0.5, 0.2, 1.0), 0.5);
-      gl_FragColor = vec4(col, intensity * 0.35 * pulse);
+      vec4 tex = texture2D(uTexture, gl_PointCoord);
+      gl_FragColor = vec4(vColor, tex.a * 0.65);
     }
   `,
-  transparent: true,
-  depthWrite: false,
-  blending: THREE.AdditiveBlending,
-  side: THREE.BackSide,
+  transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
 });
-const glowSphere = new THREE.Mesh(glowGeo, glowMat2);
-scene.add(glowSphere);
+const innerGlobe = new THREE.Points(innerGeo, innerMat);
+scene.add(innerGlobe);
 
-// ── Card orbit system ─────────────────────────────────
-const cardAnchors = [];
-const cardEls = [];
-const orbitParams = [];
-const orbitRotations = [];
+// ── Layer 3: Core glow ────────────────────────────────
+const coreCount = 600;
+const corePositions = [], coreColors = [], coreSizes = [], corePhases = [];
+const cc = new THREE.Color();
+for (let i = 0; i < coreCount; i++) {
+  const r = Math.cbrt(Math.random()) * GLOBE_RADIUS * 0.45;
+  const theta = Math.random() * Math.PI * 2;
+  const phi = Math.acos(2 * Math.random() - 1);
+  corePositions.push(r * Math.sin(phi) * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta), r * Math.cos(phi));
+  cc.lerpColors(new THREE.Color('#8888ff'), new THREE.Color('#cc88ff'), Math.random());
+  coreColors.push(cc.r * 1.2, cc.g * 1.2, cc.b * 1.2);
+  coreSizes.push(0.04 + Math.random() * 0.08);
+  corePhases.push(Math.random() * Math.PI * 2);
+}
+const coreGeo = new THREE.BufferGeometry();
+coreGeo.setAttribute('position', new THREE.Float32BufferAttribute(corePositions, 3));
+coreGeo.setAttribute('color', new THREE.Float32BufferAttribute(coreColors, 3));
+coreGeo.setAttribute('size', new THREE.Float32BufferAttribute(coreSizes, 1));
+coreGeo.setAttribute('phase', new THREE.Float32BufferAttribute(corePhases, 1));
 
-const orbitSpeeds = [0.36, 0.28, 0.44, 0.32, 0.48, 0.38];
-const orbitRadii = [5.2, 4.5, 5.8, 4.8, 6.0, 4.2];
+const coreMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 }, uTexture: { value: glowTexSharp } },
+  vertexShader: `
+    attribute float size; attribute float phase; attribute vec3 color;
+    varying vec3 vColor; uniform float uTime;
+    void main() {
+      vec4 mvPos = modelViewMatrix * vec4(position,1.0);
+      float pulse = 1.0 + 0.25 * sin(uTime * 1.2 + phase);
+      gl_PointSize = size * pulse * (200.0 / -mvPos.z);
+      gl_Position = projectionMatrix * mvPos;
+      vColor = color;
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D uTexture; varying vec3 vColor;
+    void main() {
+      vec4 tex = texture2D(uTexture, gl_PointCoord);
+      gl_FragColor = vec4(vColor, tex.a * 0.5);
+    }
+  `,
+  transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+});
+const coreGlobe = new THREE.Points(coreGeo, coreMat);
+scene.add(coreGlobe);
 
-destinations.forEach((dest, i) => {
-  // Orbit parameters
-  const tiltX = (Math.random() - 0.5) * 0.8;
-  const tiltZ = (Math.random() - 0.5) * 0.8;
-  const rot = new THREE.Euler(tiltX, 0, tiltZ);
-  const offset = (i / destinations.length) * Math.PI * 2;
-  const heightOffset = (Math.random() - 0.5) * 1.5;
+// ── Atmosphere glow (dual layer) ──────────────────────
+function createAtmosphere(radiusMult, color1, color2, opacityScale, pulseSpeed) {
+  const geo = new THREE.SphereGeometry(GLOBE_RADIUS * radiusMult, 48, 48);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: `
+      varying vec3 vNormal; varying vec3 vPos;
+      void main() {
+        vNormal = normalize(normalMatrix * normal);
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vPos = wp.xyz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime; varying vec3 vNormal; varying vec3 vPos;
+      void main() {
+        vec3 viewDir = normalize(cameraPosition - vPos);
+        float intensity = pow(0.72 - dot(vNormal, viewDir), 4.0);
+        intensity = max(0.0, intensity);
+        float pulse = 0.85 + 0.15 * sin(uTime * ${pulseSpeed});
+        vec3 col1 = vec3(${color1});
+        vec3 col2 = vec3(${color2});
+        vec3 col = mix(col1, col2, 0.5 + 0.5 * sin(uTime * 0.3));
+        gl_FragColor = vec4(col, intensity * ${opacityScale} * pulse);
+      }
+    `,
+    transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.BackSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  return mesh;
+}
 
-  orbitRotations.push(rot);
-  orbitParams.push({ radius: orbitRadii[i], speed: orbitSpeeds[i], offset, heightOffset });
+const atmo1 = createAtmosphere(1.45, '0.2,0.3,1.0', '0.5,0.2,1.0', 0.25, 0.4);
+scene.add(atmo1);
+const atmo2 = createAtmosphere(1.65, '0.1,0.2,0.8', '0.3,0.1,0.8', 0.12, 0.6);
+scene.add(atmo2);
 
-  // 3D anchor (invisible, tracks position)
+// ── Luminous orbit rings ──────────────────────────────
+function createOrbitRing(tiltX, tiltZ, radius, color) {
+  const segments = 120;
+  const geo = new THREE.BufferGeometry();
+  const pos = [];
+  for (let i = 0; i <= segments; i++) {
+    const a = (i / segments) * Math.PI * 2;
+    pos.push(radius * Math.cos(a), 0, radius * Math.sin(a));
+  }
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.08 });
+  const line = new THREE.Line(geo, mat);
+  line.rotation.x = tiltX;
+  line.rotation.z = tiltZ;
+  return line;
+}
+
+[0.15, 0.4, 0.65].forEach((t, i) => {
+  const r = 3.0 + i * 0.7;
+  const ring = createOrbitRing(t * 0.4, t * 0.2, r, 0x6677ff);
+  scene.add(ring);
+});
+
+// ══════════════════════════════════════════════════════════════
+//  LAT/LNG → 3D COORDINATES
+// ══════════════════════════════════════════════════════════════
+function latLngToPosition(lat, lng, radius) {
+  const phi = (90 - lat) * Math.PI / 180;
+  const theta = (lng + 180) * Math.PI / 180;
+  const r = radius || GLOBE_RADIUS * 1.01;
+  return new THREE.Vector3(
+    -r * Math.sin(phi) * Math.cos(theta),
+    r * Math.cos(phi),
+    r * Math.sin(phi) * Math.sin(theta)
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+//  HTML MARKERS
+// ══════════════════════════════════════════════════════════════
+const markerEls = [];
+const markerAnchors = [];
+
+attractions.forEach((dest, i) => {
+  const pos = latLngToPosition(dest.lat, dest.lng);
   const anchor = new THREE.Object3D();
+  anchor.position.copy(pos);
   scene.add(anchor);
-  cardAnchors.push(anchor);
+  markerAnchors.push(anchor);
 
-  // HTML card
-  const card = document.createElement('div');
-  card.className = 'card';
-  card.dataset.odId = `card-${dest.id}`;
-  card.innerHTML = `
-    <div class="card-inner">
-      <img class="card-image" src="https://picsum.photos/seed/${dest.id}cover/400/300" alt="${dest.name}" loading="lazy">
-      <div class="card-label">
-        <div class="name-cn">${dest.name}</div>
-        <div class="name-en">${dest.nameEn}</div>
-        <div class="country">${dest.country}</div>
-      </div>
-    </div>
-  `;
-  card.addEventListener('click', () => openAlbum(dest));
-  cardsContainer.appendChild(card);
-  cardEls.push(card);
+  const el = document.createElement('div');
+  el.className = 'marker';
+  el.dataset.id = dest.id;
+  el.dataset.name = dest.name;
+  el.dataset.nameen = dest.nameEn.toLowerCase();
+  el.dataset.country = dest.country;
+  el.dataset.category = dest.category;
+  el.dataset.index = i;
+  el.innerHTML = `<div class="marker-dot"></div><div class="marker-label">${dest.name}</div>`;
+  el.addEventListener('click', () => openPanel(i));
+  markersContainer.appendChild(el);
+  markerEls.push(el);
+  activeMarkers.push({ el, anchor, dest, visible: true });
 });
 
-// ── Update card positions ─────────────────────────────
+// ── Project 3D → 2D ───────────────────────────────────
 const _v = new THREE.Vector3();
+const _vCam = new THREE.Vector3();
 const _half = new THREE.Vector2();
 
-function updateCards(time) {
+function updateMarkers() {
   const w = renderer.domElement.width;
   const h = renderer.domElement.height;
   _half.set(w / 2, h / 2);
+  _vCam.copy(camera.position).normalize();
 
-  // Update orbit positions
-  cardAnchors.forEach((anchor, i) => {
-    const p = orbitParams[i];
-    const angle = time * p.speed + p.offset;
-    const local = new THREE.Vector3(
-      p.radius * Math.cos(angle),
-      p.heightOffset + 0.6 * Math.sin(angle * 1.3),
-      p.radius * Math.sin(angle)
-    );
-    local.applyEuler(orbitRotations[i]);
-    anchor.position.copy(local);
-  });
+  activeMarkers.forEach(({ el, anchor }) => {
+    if (el.style.display === 'none') return;
 
-  // Calculate depths for z-ordering
-  const depths = cardAnchors.map((a) => {
-    _v.copy(a.position);
-    _v.applyMatrix4(camera.matrixWorldInverse);
-    return _v.z;
-  });
-
-  // Sort cards by depth (far to near)
-  const indices = depths.map((_, i) => i).sort((a, b) => depths[a] - depths[b]);
-  indices.forEach((i, idx) => {
-    cardEls[i].style.zIndex = idx + 1;
-  });
-
-  // Position + fade
-  cardAnchors.forEach((anchor, i) => {
     _v.copy(anchor.position);
     _v.project(camera);
 
     const x = (_v.x * _half.x) + _half.x;
     const y = -(_v.y * _half.y) + _half.y;
 
-    // Distance-based fade
-    const worldPos = anchor.position.clone();
-    const distFromCam = worldPos.distanceTo(camera.position);
-    const fadeNear = 2.5;
-    const fadeFar = 14;
+    // Behind camera / off-screen culling
+    const dirFromCenter = anchor.position.clone().normalize();
+    const dot = dirFromCenter.dot(_vCam);
+    const behind = _v.z > 1;
+
     let opacity = 1;
-    if (distFromCam < fadeNear) {
-      opacity = Math.max(0, (distFromCam - 1.2) / (fadeNear - 1.2));
-    } else if (distFromCam > fadeFar) {
-      opacity = Math.max(0, 1 - (distFromCam - fadeFar) / 4);
-    }
 
-    // Behind-globe check
-    const dirFromCenter = worldPos.clone().normalize();
-    const camDir = camera.position.clone().normalize();
-    const dot = dirFromCenter.dot(camDir);
-
-    if (dot < 0.1) {
-      const behindFade = Math.max(0, (dot + 0.5) / 0.6);
+    // Fade when behind globe
+    if (dot < 0.2) {
+      const behindFade = Math.max(0, (dot + 0.5) / 0.7);
       opacity *= behindFade;
     }
 
-    const el = cardEls[i];
-    el.style.opacity = opacity;
-    el.style.transform = `translate(-50%, -50%) scale(${0.85 + 0.15 * Math.max(0, 1 - distFromCam / 6)})`;
+    // Fade when too close or too far
+    const distFromCam = anchor.position.distanceTo(camera.position);
+    if (distFromCam < 2.8) opacity *= Math.max(0, (distFromCam - 1.8) / 1.0);
+    if (distFromCam > 15) opacity *= Math.max(0, 1 - (distFromCam - 15) / 5);
+
+    // Off-screen
+    if (x < -20 || x > w + 20 || y < -20 || y > h + 20) opacity = 0;
+    if (behind) opacity = 0;
+
     el.style.left = x + 'px';
     el.style.top = y + 'px';
-    el.style.pointerEvents = opacity > 0.3 ? 'auto' : 'none';
+    el.style.opacity = Math.max(0, Math.min(1, opacity));
+    el.style.transform = `scale(${0.8 + 0.2 * Math.min(1, 3.5 / Math.max(1, distFromCam))})`;
+    el.style.pointerEvents = opacity > 0.25 ? 'auto' : 'none';
+    el.style.zIndex = behind ? 0 : 15;
   });
 }
 
-// ── Album modal ───────────────────────────────────────
-function openAlbum(dest) {
-  modalTitle.textContent = `📷 ${dest.name}`;
-  modalSub.innerHTML = `${dest.nameEn} · <span>${dest.country}</span>`;
-  modalGrid.innerHTML = '';
-  for (let i = 1; i <= 9; i++) {
+// ══════════════════════════════════════════════════════════════
+//  PANEL
+// ══════════════════════════════════════════════════════════════
+
+const catColors = {
+  '历史遗迹':'#ef4444','自然景观':'#10b981','地标建筑':'#6366f1',
+  '自然奇观':'#8b5cf6','海岛度假':'#0ea5e9'
+};
+
+function openPanel(index) {
+  const dest = attractions[index];
+  const bg = catColors[dest.category] || '#6366f1';
+
+  panelBanner.src = `https://picsum.photos/seed/${dest.id}banner/800/400`;
+  panelBanner.onerror = () => { panelBanner.src = ''; };
+
+  panelCategory.textContent = dest.category;
+  panelCategory.style.background = bg + '22';
+  panelCategory.style.color = bg;
+
+  panelName.textContent = dest.name;
+  panelNameEn.textContent = dest.nameEn;
+
+  // Meta: continent + country
+  panelMeta.innerHTML = `
+    <span class="panel-meta-item"><span class="meta-icon">🌍</span>${dest.continent}</span>
+    <span class="panel-meta-item"><span class="meta-icon">📍</span>${dest.country}</span>
+  `;
+
+  panelDesc.textContent = dest.desc;
+
+  // Facts grid
+  panelFacts.innerHTML = '';
+  dest.facts.forEach(f => {
+    const div = document.createElement('div');
+    div.className = 'panel-fact';
+    div.innerHTML = `<div class="panel-fact-label">${f.l}</div><div class="panel-fact-value">${f.v}</div>`;
+    panelFacts.appendChild(div);
+  });
+
+  // Photos grid (lazy loading)
+  panelPhotos.innerHTML = '';
+  for (let i = 1; i <= 6; i++) {
     const img = document.createElement('img');
-    img.src = `https://picsum.photos/seed/${dest.id}${i}/400/300`;
+    img.dataset.src = `https://picsum.photos/seed/${dest.id}photo${i}/400/300`;
     img.alt = `${dest.name} ${i}`;
     img.loading = 'lazy';
-    modalGrid.appendChild(img);
+    panelPhotos.appendChild(img);
   }
-  modal.classList.add('active');
+
+  panel.classList.add('open');
+  panelOverlay.classList.add('visible');
   document.body.style.overflow = 'hidden';
+
+  markerEls.forEach(el => el.classList.remove('active'));
+  if (markerEls[index]) markerEls[index].classList.add('active');
+
+  // Pause auto-rotate
+  if (autoRotate) controls.autoRotate = false;
+
+  // Delay photo loading for smooth panel entrance
+  setTimeout(loadPanelPhotos, 400);
 }
 
-function closeModal() {
-  modal.classList.remove('active');
+function loadPanelPhotos() {
+  const imgs = panelPhotos.querySelectorAll('img');
+  imgs.forEach(img => {
+    if (img.dataset.src && !img.src) {
+      img.src = img.dataset.src;
+      img.onerror = () => { img.style.display = 'none'; };
+    }
+  });
+}
+
+function closePanel() {
+  panel.classList.remove('open');
+  panelOverlay.classList.remove('visible');
   document.body.style.overflow = '';
+  markerEls.forEach(el => el.classList.remove('active'));
+  if (autoRotate) controls.autoRotate = true;
 }
 
-modalClose.addEventListener('click', closeModal);
-modal.addEventListener('click', (e) => {
-  if (e.target === modal) closeModal();
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeModal();
-});
+panelClose.addEventListener('click', closePanel);
+panelOverlay.addEventListener('click', closePanel);
 
 // ── Resize ────────────────────────────────────────────
 function onResize() {
@@ -541,7 +1024,9 @@ function onResize() {
 }
 window.addEventListener('resize', onResize);
 
-// ── Animation loop ────────────────────────────────────
+// ══════════════════════════════════════════════════════════════
+//  ANIMATION LOOP
+// ══════════════════════════════════════════════════════════════
 let startTime = performance.now();
 
 function animate() {
@@ -551,29 +1036,33 @@ function animate() {
 
   // Update uniforms
   starMat.uniforms.uTime.value = elapsed;
-  globeMat.uniforms.uTime.value = elapsed;
+  outerMat.uniforms.uTime.value = elapsed;
   innerMat.uniforms.uTime.value = elapsed;
-  glowMat2.uniforms.uTime.value = elapsed;
+  coreMat.uniforms.uTime.value = elapsed;
+  if (atmo1.material && atmo1.material.uniforms) atmo1.material.uniforms.uTime.value = elapsed;
+  if (atmo2.material && atmo2.material.uniforms) atmo2.material.uniforms.uTime.value = elapsed;
 
-  // Rotate globe
-  globe.rotation.y = elapsed * 0.04;
+  // Rotate globe layers
+  outerGlobe.rotation.y = elapsed * 0.03;
   innerGlobe.rotation.y = elapsed * 0.04;
-  glowSphere.rotation.y = elapsed * 0.025;
-  glowSphere.rotation.x = Math.sin(elapsed * 0.03) * 0.05;
+  coreGlobe.rotation.y = elapsed * 0.05;
 
-  // Update card positions
-  updateCards(elapsed);
-
+  updateMarkers();
   controls.update();
   renderer.render(scene, camera);
 }
 
 // ── Start ─────────────────────────────────────────────
-// Hide loading after a moment
-setTimeout(() => loading.classList.add('hidden'), 800);
-animate();
+completeLoading();
 
-console.log('🌍 My World Album loaded — 探索世界的每个角落');
+// Pre-render first frame, then start loop
+requestAnimationFrame(() => {
+  controls.update();
+  renderer.render(scene, camera);
+  animate();
+});
+
+console.log(`🌍 World Travel Guide loaded — ${attractions.length} attractions, ${uniqueCountries.size} countries, ${uniqueContinents.size} continents`);
 </script>
 </body>
 </html>

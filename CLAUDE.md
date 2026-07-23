@@ -30,3 +30,15 @@ curl -s -o /dev/null -w "%{http_code}" --connect-timeout 5 https://github.com &&
 
 - 如果返回 `200 - OK`，连通，则继续执行后续操作。
 - 如果不是 200，**立即停止任务**，无需尝试其他方法（如换镜像、代理等）。已在全局记录。2026-07-21 部署 open-design 时已验证此规则。
+
+# Open Design 设计规则
+
+所有设计相关操作（页面设计、UI 生成、可视化等）必须通过 **Open Design** 完成。设计工具调用路径：
+
+1. 创建项目：`mcp__open-design__create_project`
+2. 生成设计：`mcp__open-design__start_run`（使用 `frontend-design` 或 `ui-ux-pro-max` 技能）
+3. 轮询结果：`mcp__open-design__get_run`
+4. 获取产物：`mcp__open-design__get_artifact` / `mcp__open-design__list_files`
+5. 保存到项目：复制产物到 `server/templates/` 对应文件
+
+不得绕过 Open Design 直接手写设计代码（样式调整等小改动除外）。
